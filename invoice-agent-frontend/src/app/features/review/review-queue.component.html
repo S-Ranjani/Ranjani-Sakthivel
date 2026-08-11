@@ -1,0 +1,24 @@
+<div class="layout">
+  <aside>
+    <h1>Review Queue</h1>
+    @if (pending().length === 0) {
+      <p class="empty">Nothing waiting for review.</p>
+    }
+    <ul>
+      @for (item of pending(); track item.id) {
+        <li [class.active]="selected()?.id === item.id" (click)="select(item)">
+          <strong>{{ item.vendor ?? 'Unknown vendor' }}</strong>
+          <span>{{ item.invoiceNumber ?? 'no number' }} · {{ item.amount ?? '-' }}</span>
+          <span class="reason">{{ item.summary }}</span>
+        </li>
+      }
+    </ul>
+  </aside>
+  <main>
+    @if (selected(); as invoice) {
+      <app-review-detail [invoice]="invoice" (decided)="onDecided()" />
+    } @else {
+      <p class="empty">Select an invoice from the queue to review it.</p>
+    }
+  </main>
+</div>

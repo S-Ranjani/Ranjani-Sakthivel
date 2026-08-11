@@ -1,0 +1,7 @@
+.layout { display: grid; grid-template-columns: 320px 1fr; gap: 1.5rem; padding: 1rem; }
+aside ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+aside li { border: 1px solid #ddd; border-radius: 6px; padding: 0.6rem; cursor: pointer; display: flex; flex-direction: column; }
+aside li.active { border-color: #1a73e8; background: #eef4ff; }
+aside li span { font-size: 0.8rem; color: #666; }
+aside li .reason { font-style: italic; }
+.empty { color: #888; }

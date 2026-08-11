@@ -1,0 +1,89 @@
+@if (invoice) {
+  <article class="detail">
+    <h2>{{ invoice.vendor ?? 'Unknown vendor' }} — {{ invoice.invoiceNumber ?? 'no number' }}</h2>
+    <p class="summary">{{ invoice.summary }}</p>
+
+    <div class="columns">
+      <section>
+        <h3>Extracted fields</h3>
+        <dl>
+          <dt>Amount</dt><dd>{{ invoice.amount ?? '-' }}</dd>
+          <dt>Date</dt><dd>{{ invoice.invoiceDate ?? '-' }}</dd>
+          <dt>Category</dt><dd>{{ invoice.category ?? '-' }} ({{ invoice.categoryConfidence ?? '-' }})</dd>
+          <dt>Extraction confidence</dt><dd>{{ invoice.extractionConfidence ?? '-' }}</dd>
+          <dt>Parser</dt><dd>{{ invoice.parser ?? '-' }}</dd>
+        </dl>
+
+        @if (invoice.violations?.length) {
+          <h3>Violations</h3>
+          <ul>
+            @for (violation of invoice.violations; track violation.ruleName) {
+              <li [class]="'sev-' + violation.severity.toLowerCase()">
+                [{{ violation.severity }}] {{ violation.description }}
+              </li>
+            }
+          </ul>
+        }
+
+        @if (invoice.invoice?.lineItems?.length) {
+          <h3>Line items</h3>
+          <p class="note">Click a row to highlight where it was read from on the image.</p>
+          <table>
+            <thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th>Line total</th></tr></thead>
+            <tbody>
+              @for (item of invoice.invoice!.lineItems; track $index) {
+                <tr
+                  [class.selected]="selectedIndex() === $index"
+                  [class.clickable]="hasBox(item.boundingBox)"
+                  (click)="selectItem($index, item.boundingBox)">
+                  <td>{{ item.description }}</td>
+                  <td>{{ item.quantity }}</td>
+                  <td>{{ item.unitPrice }}</td>
+                  <td>{{ item.lineTotal }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+
+      <section>
+        <h3>Source document</h3>
+        @if (imageUrl()) {
+          <div class="image-wrap">
+            <img [src]="imageUrl()" alt="Source invoice" />
+            @if (selectedBox(); as box) {
+              <div class="box"
+                   [style.left.%]="(box.x ?? 0) * 100"
+                   [style.top.%]="(box.y ?? 0) * 100"
+                   [style.width.%]="(box.width ?? 0) * 100"
+                   [style.height.%]="(box.height ?? 0) * 100">
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="note">No stored image for this invoice (JSON/text upload).</p>
+        }
+      </section>
+    </div>
+
+    <form class="decision" (ngSubmit)="noop()">
+      <label>
+        Reviewer name
+        <input name="reviewer" [(ngModel)]="reviewer" required />
+      </label>
+      <label>
+        Reason
+        <input name="reason" [(ngModel)]="reason" required />
+      </label>
+      <div class="actions">
+        <button type="button" class="approve" [disabled]="submitting()" (click)="decide('APPROVED')">Approve</button>
+        <button type="button" class="reject" [disabled]="submitting()" (click)="decide('REJECTED')">Reject</button>
+      </div>
+    </form>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+  </article>
+}

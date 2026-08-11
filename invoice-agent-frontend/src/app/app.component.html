@@ -1,0 +1,9 @@
+<nav>
+  <span class="brand">Invoice Agent</span>
+  @if (currentUser(); as user) {
+    <span class="user">{{ user.username }} ({{ user.role }})</span>
+    <button (click)="logout()">Log out</button>
+  }
+</nav>
+
+<router-outlet />

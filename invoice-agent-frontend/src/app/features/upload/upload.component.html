@@ -1,0 +1,46 @@
+<h1>Upload Invoice</h1>
+<p class="subtitle">Submit an invoice (image, PDF, JSON, or text) for automatic processing.</p>
+
+<form (ngSubmit)="submit()">
+  <label>
+    Idempotency key
+    <input name="idempotencyKey" [(ngModel)]="idempotencyKey" required />
+  </label>
+  <label>
+    File
+    <input type="file" (change)="onFileSelected($event)"
+           accept="image/png,image/jpeg,image/webp,application/pdf,application/json,text/plain" required />
+  </label>
+  <button type="submit" [disabled]="!file || submitting()">
+    {{ submitting() ? 'Processing...' : 'Submit' }}
+  </button>
+</form>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+@if (result(); as invoice) {
+  <section class="result">
+    <h2>Result</h2>
+    <dl>
+      <dt>State</dt><dd>{{ invoice.state }}</dd>
+      <dt>Outcome</dt><dd>{{ invoice.outcome ?? 'pending' }}</dd>
+      <dt>Vendor</dt><dd>{{ invoice.vendor ?? '-' }}</dd>
+      <dt>Amount</dt><dd>{{ invoice.amount ?? '-' }}</dd>
+      <dt>Extraction confidence</dt><dd>{{ invoice.extractionConfidence ?? '-' }}</dd>
+      <dt>Summary</dt><dd>{{ invoice.summary ?? '-' }}</dd>
+    </dl>
+    @if (invoice.violations?.length) {
+      <h3>Violations</h3>
+      <ul>
+        @for (violation of invoice.violations; track violation.ruleName) {
+          <li>[{{ violation.severity }}] {{ violation.description }}</li>
+        }
+      </ul>
+    }
+    @if (invoice.state === 'PENDING_REVIEW') {
+      <p class="note">This invoice needs approver review before it can be delivered.</p>
+    }
+  </section>
+}

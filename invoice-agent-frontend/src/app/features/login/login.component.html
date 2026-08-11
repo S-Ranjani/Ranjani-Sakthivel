@@ -1,0 +1,24 @@
+<div class="login-card">
+  <h1>Invoice Agent</h1>
+  <p class="subtitle">Sign in as an uploader or an approver</p>
+
+  <form (ngSubmit)="submit()">
+    <label>
+      Username
+      <input name="username" [(ngModel)]="username" autocomplete="username" required />
+    </label>
+    <label>
+      Password
+      <input name="password" type="password" [(ngModel)]="password" autocomplete="current-password" required />
+    </label>
+    <button type="submit" [disabled]="loading()">{{ loading() ? 'Signing in...' : 'Sign in' }}</button>
+  </form>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  <p class="hint">
+    Dev accounts: <code>uploader / uploader123</code> or <code>approver / approver123</code>
+  </p>
+</div>
