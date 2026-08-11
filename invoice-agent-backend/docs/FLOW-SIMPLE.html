@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice Processing Agent — Flow</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#eef1f6;color:#16213e;
+       padding:2.5rem 1.5rem;display:flex;justify-content:center}
+  .wrap{max-width:600px;width:100%}
+  h1{font-size:1.4rem;text-align:center;margin-bottom:2rem;color:#0f3460}
+
+  .node{background:#fff;border:2px solid #0f3460;border-radius:8px;padding:.8rem 1rem;
+        text-align:center;font-weight:600;font-size:.95rem}
+  .node.start{background:#0f3460;color:#fff;border-radius:24px}
+  .node.ai{border-color:#7c3aed;background:#faf7ff}
+  .node.dec{border-color:#d97706;background:#fffbf2;border-radius:8px}
+  .node.human{border-color:#d97706;background:#fffbf2}
+
+  .end{border-radius:24px;padding:.7rem 1rem;text-align:center;font-weight:700;font-size:.9rem;color:#fff}
+  .end.ok{background:#059669}
+  .end.no{background:#dc2626}
+  .end.wait{background:#d97706}
+
+  .arrow{height:2rem;display:flex;justify-content:center;align-items:center;position:relative}
+  .arrow::before{content:'';width:2px;height:100%;background:#8fa0b6}
+  .arrow::after{content:'';position:absolute;bottom:0;width:0;height:0;
+                border-left:5px solid transparent;border-right:5px solid transparent;
+                border-top:7px solid #8fa0b6}
+
+  .branch{display:flex;gap:1rem;margin:.4rem 0}
+  .branch>div{flex:1}
+  .lbl{text-align:center;font-size:.75rem;color:#5a6b82;font-weight:600;margin-bottom:.35rem}
+
+  .side{display:flex;align-items:center;gap:.7rem;margin:.4rem 0 .4rem 0}
+  .side .bar{flex:0 0 2.5rem;height:2px;background:#c53030;position:relative}
+  .side .bar::after{content:'';position:absolute;right:0;top:-4px;
+                    border-top:5px solid transparent;border-bottom:5px solid transparent;
+                    border-left:7px solid #c53030}
+  .side .txt{font-size:.8rem;color:#991b1b;background:#fff5f5;border:1px solid #fecaca;
+             border-radius:5px;padding:.35rem .7rem}
+
+  .three{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:.4rem}
+  .loop{text-align:center;font-size:.8rem;color:#5b21b6;background:#f5f0ff;
+        border:1px dashed #a78bfa;border-radius:6px;padding:.5rem;margin-top:.5rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Invoice Processing Flow</h1>
+
+<div class="node start">Invoice submitted</div>
+<div class="arrow"></div>
+
+<div class="node">Detect file type</div>
+<div class="arrow"></div>
+
+<div class="node">Validate &amp; fingerprint</div>
+<div class="arrow"></div>
+
+<div class="node dec">Already seen?</div>
+<div class="side">
+  <div class="bar"></div>
+  <div class="txt">Yes → return earlier result / reject as duplicate</div>
+</div>
+<div class="arrow"></div>
+
+<div class="node">Save record &amp; store file</div>
+<div class="arrow"></div>
+
+<div class="node ai">Extract invoice data</div>
+<div class="side">
+  <div class="bar"></div>
+  <div class="txt">Fields missing → human review</div>
+</div>
+<div class="arrow"></div>
+
+<div class="node ai">Check category against vendor history</div>
+<div class="arrow"></div>
+
+<div class="node">Apply business rules</div>
+<div class="arrow"></div>
+
+<div class="node dec">Decide</div>
+
+<div class="three">
+  <div>
+    <div class="lbl">serious failure</div>
+    <div class="end no">Rejected</div>
+  </div>
+  <div>
+    <div class="lbl">caution raised</div>
+    <div class="end wait">Needs review</div>
+  </div>
+  <div>
+    <div class="lbl">all clear</div>
+    <div class="end ok">Approved</div>
+  </div>
+</div>
+
+<div class="arrow"></div>
+
+<div class="branch">
+  <div>
+    <div class="lbl">rejected / approved</div>
+    <div class="node">Send to approval system</div>
+  </div>
+  <div>
+    <div class="lbl">needs review</div>
+    <div class="node human">Person approves or rejects</div>
+  </div>
+</div>
+
+<div class="arrow"></div>
+
+<div class="node">Record vendor category</div>
+
+<div class="loop">↺ feeds back into the category check for this vendor's next invoice</div>
+
+</div>
+</body>
+</html>

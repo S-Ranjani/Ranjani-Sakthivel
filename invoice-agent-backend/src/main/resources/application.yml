@@ -1,0 +1,85 @@
+server:
+  port: ${SERVER_PORT:8080}
+spring:
+  application.name: invoice-agent
+  profiles.default: dev
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/invoices;AUTO_SERVER=TRUE}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate.ddl-auto: update
+    open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: ${INVOICE_MAX_PAYLOAD:10MB}
+      max-request-size: ${INVOICE_MAX_PAYLOAD:10MB}
+  jackson:
+    deserialization.fail-on-unknown-properties: false
+invoice:
+  ai:
+    provider: ${INVOICE_AI_PROVIDER:none}
+    timeout: ${CLAUDE_TIMEOUT:30s}
+  parser:
+    strategy: ${INVOICE_PARSER_STRATEGY:auto}
+    max-payload-bytes: ${INVOICE_MAX_PAYLOAD_BYTES:10485760}
+    allowed-mime-types: [application/json, text/plain, image/png, image/jpeg, image/webp, application/pdf]
+  storage:
+    directory: ${INVOICE_STORAGE_DIRECTORY:./data/invoice-files}
+  security:
+    users:
+      - username: ${UPLOADER_USERNAME:uploader}
+        password: ${UPLOADER_PASSWORD:uploader123}
+        role: UPLOADER
+      - username: ${APPROVER_USERNAME:approver}
+        password: ${APPROVER_PASSWORD:approver123}
+        role: APPROVER
+  rules:
+    normal-amount-threshold: ${NORMAL_AMOUNT_THRESHOLD:5000.00}
+    hard-reject-threshold: ${HARD_REJECT_THRESHOLD:50000.00}
+    duplicate-window-days: ${DUPLICATE_WINDOW_DAYS:90}
+    min-confidence-for-auto-decision: ${MIN_EXTRACTION_CONFIDENCE:0.85}
+    anomaly-confidence-threshold: ${ANOMALY_CONFIDENCE_THRESHOLD:0.75}
+    min-occurrences-for-confident-anomaly-check: ${MIN_VENDOR_CATEGORY_OCCURRENCES:3}
+    arithmetic-tolerance: ${ARITHMETIC_TOLERANCE:0.01}
+    required-fields: [vendor, amount, date, invoiceNumber]
+    blacklist: [Blocked Vendor Ltd]
+    fallback-categories: [OFFICE_SUPPLIES, SOFTWARE, PROFESSIONAL_SERVICES, TRAVEL, UTILITIES, "FOOD & BEVERAGE", OTHER]
+    restricted-line-item-categories: [ALCOHOL, TOBACCO]
+  approval-api:
+    base-url: ${APPROVAL_API_URL:http://localhost:${server.port}/mock/approval}
+    connect-timeout: ${APPROVAL_CONNECT_TIMEOUT:2s}
+    read-timeout: ${APPROVAL_READ_TIMEOUT:5s}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+logging:
+  level:
+    root: INFO
+    com.company.invoiceagent: INFO
+resilience4j:
+  retry.instances.approvalApi:
+    max-attempts: ${APPROVAL_MAX_ATTEMPTS:3}
+    wait-duration: ${APPROVAL_RETRY_WAIT:500ms}
+    retry-exceptions:
+      - org.springframework.web.client.ResourceAccessException
+      - org.springframework.web.client.HttpServerErrorException
+    ignore-exceptions:
+      - org.springframework.web.client.HttpClientErrorException
+  circuitbreaker.instances.approvalApi:
+    sliding-window-size: 10
+    minimum-number-of-calls: 5
+    failure-rate-threshold: 50
+    wait-duration-in-open-state: 10s
+---
+spring.config.activate.on-profile: postgres
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://postgres:5432/invoice_agent}
+    username: ${DB_USER:invoice}
+    password: ${DB_PASSWORD:invoice}

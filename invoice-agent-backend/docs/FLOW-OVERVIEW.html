@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice Processing Agent — High-Level Flow</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#f4f6f9;color:#16213e;padding:2rem 1.5rem;line-height:1.5}
+  .wrap{max-width:880px;margin:0 auto}
+  h1{font-size:1.7rem;margin-bottom:.2rem}
+  .sub{color:#5a6b82;font-size:.9rem;margin-bottom:1.6rem}
+  h2{font-size:1.05rem;color:#0f3460;margin:2rem 0 .8rem;text-transform:uppercase;letter-spacing:.05em}
+
+  .box{background:#fff;border:1px solid #dbe3ec;border-radius:8px;padding:.85rem 1.1rem;
+       box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .box .t{font-weight:700;font-size:.95rem}
+  .box .d{font-size:.83rem;color:#5a6b82;margin-top:.15rem}
+  .box .f{font-size:.75rem;color:#8494a8;font-family:'Cascadia Code',monospace;margin-top:.3rem}
+
+  .step{display:flex;gap:.9rem;align-items:flex-start;margin:0}
+  .num{flex:0 0 2rem;height:2rem;border-radius:50%;background:#0f3460;color:#fff;
+       display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;margin-top:.4rem}
+  .step>.box{flex:1}
+
+  .arw{height:1.5rem;margin-left:1rem;border-left:2px dashed #b6c2d2}
+  .arw.solid{border-left-style:solid}
+
+  .lane{border-left:4px solid #0f3460}
+  .lane.ai{border-left-color:#7c3aed}
+  .lane.det{border-left-color:#059669}
+  .lane.stop{border-left-color:#dc2626}
+  .lane.human{border-left-color:#d97706}
+  .lane.out{border-left-color:#0891b2}
+
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.5rem 0 0 2.9rem}
+  .split3{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin:.5rem 0 0 2.9rem}
+  .mini{background:#fff;border:1px solid #dbe3ec;border-radius:6px;padding:.6rem .8rem;font-size:.82rem}
+  .mini b{display:block;font-size:.8rem;margin-bottom:.15rem}
+  .mini span{color:#5a6b82;font-size:.78rem}
+
+  .tag{display:inline-block;padding:.08rem .4rem;border-radius:3px;font-size:.68rem;font-weight:700;vertical-align:middle}
+  .ai{background:#ede9fe;color:#5b21b6}
+  .det{background:#d1fae5;color:#065f46}
+  .crit{background:#fee2e2;color:#991b1b}
+  .warn{background:#fef3c7;color:#92400e}
+
+  .legend{display:flex;gap:1rem;flex-wrap:wrap;background:#fff;border-radius:6px;padding:.7rem 1rem;font-size:.8rem;margin-bottom:1.2rem}
+  .exit{margin:.5rem 0 0 2.9rem;font-size:.83rem;color:#991b1b;background:#fff5f5;
+        border-left:3px solid #dc2626;border-radius:0 5px 5px 0;padding:.5rem .8rem}
+  .exit b{color:#7f1d1d}
+
+  table{width:100%;border-collapse:collapse;background:#fff;font-size:.83rem;border-radius:6px;overflow:hidden}
+  th{background:#0f3460;color:#fff;text-align:left;padding:.5rem .8rem;font-size:.8rem}
+  td{padding:.42rem .8rem;border-bottom:1px solid #e8edf3}
+  code{font-family:'Cascadia Code',monospace;background:#eef2f7;padding:.1rem .3rem;border-radius:3px;font-size:.9em;color:#b52d6b}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Invoice Processing Agent</h1>
+<p class="sub">High-level flow — one invoice, start to finish</p>
+
+<div class="legend">
+  <span><span class="tag ai">AI</span> Claude decides</span>
+  <span><span class="tag det">DET</span> Java code decides</span>
+  <span style="color:#991b1b">■ early exit</span>
+  <span style="color:#d97706">■ human step</span>
+</div>
+
+<h2>Main Flow</h2>
+
+<div class="step">
+  <div class="num">1</div>
+  <div class="box lane">
+    <div class="t">Submit</div>
+    <div class="d">Client uploads an invoice as JSON, plain text, image, or PDF. Login required (HTTP Basic).</div>
+    <div class="f">InvoiceController · /process/raw · /process/multipart</div>
+  </div>
+</div>
+<div class="arw solid"></div>
+
+<div class="step">
+  <div class="num">2</div>
+  <div class="box lane det">
+    <div class="t">Normalise input <span class="tag det">DET</span></div>
+    <div class="d">Detect the real file type from its bytes, then convert to one internal shape: text goes in <code>content</code>, binary goes in <code>base64Data</code>.</div>
+    <div class="f">InvoiceController.detectImageType()</div>
+  </div>
+</div>
+<div class="arw solid"></div>
+
+<div class="step">
+  <div class="num">3</div>
+  <div class="box lane det">
+    <div class="t">Validate &amp; fingerprint <span class="tag det">DET</span></div>
+    <div class="d">Check file type is allowed and size is under 10 MB. Compute a SHA-256 fingerprint of the file.</div>
+    <div class="f">DocumentRequestService.validate()</div>
+  </div>
+</div>
+<div class="arw solid"></div>
+
+<div class="step">
+  <div class="num">4</div>
+  <div class="box lane stop">
+    <div class="t">Duplicate gates <span class="tag det">DET</span></div>
+    <div class="d">Two checks before any work is done — has this exact request been seen before, and has this exact file been seen before?</div>
+    <div class="f">InvoiceOrchestrator.process()</div>
+  </div>
+</div>
+<div class="exit">
+  <b>Exits here:</b> same key + same file → return the earlier result unchanged ·
+  same key + different file → conflict error ·
+  same file under a new key → <b>rejected as duplicate</b>
+</div>
+<div class="arw solid"></div>
+
+<div class="step">
+  <div class="num">5</div>
+  <div class="box lane">
+    <div class="t">Save &amp; store</div>
+    <div class="d">Create the invoice record (status: processing). Images and PDFs are written to disk; the database keeps only the filename.</div>
+    <div class="f">InvoiceRecord · FileStorageService.store()</div>
+  </div>
+</div>
+<div class="arw solid"></div>
+
+<div class="step">
+  <div class="num">6</div>
+  <div class="box lane ai">
+    <div class="t">Extract the invoice data <span class="tag ai">AI</span> <span class="tag det">DET</span></div>
+    <div class="d">Pull out vendor, amount, date, invoice number and line items — then check the result before trusting it.</div>
+    <div class="f">DocumentParserRouter → Json / Llm parser</div>
+  </div>
+</div>
+<div class="split">
+  <div class="mini"><b>JSON input</b><span>Read directly in code. No AI, no cost.</span></div>
+  <div class="mini"><b>Text · image · PDF</b><span>Claude reads it and answers in a fixed format. Every answer is re-checked in Java.</span></div>
+</div>
+<div class="exit"><b>Exits here:</b> a required field is missing, or Claude's answer fails the checks → <b>human review</b></div>
+<div class="arw solid"></div>
+
+<div class="step">
+  <div class="num">7</div>
+  <div class="box lane ai">
+    <div class="t">Ground the category <span class="tag ai">AI</span> <span class="tag det">DET</span></div>
+    <div class="d">Look up what categories this vendor has been approved for before. Compare this invoice against that list and flag anything unexpected.</div>
+    <div class="f">CategoryAnomalyTool.assess()</div>
+  </div>
+</div>
+<div class="split3">
+  <div class="mini"><b>1 · Look up</b><span>Vendor's approved history from the database</span></div>
+  <div class="mini"><b>2 · Classify</b><span>Use the category already found, or ask Claude to pick from the allowed list</span></div>
+  <div class="mini"><b>3 · Judge</b><span>Outside the list or low confidence → flag it</span></div>
+</div>
+<div class="arw solid"></div>
+
+<div class="step">
+  <div class="num">8</div>
+  <div class="box lane det">
+    <div class="t">Apply business rules <span class="tag det">DET</span></div>
+    <div class="d">Run every rule and collect what failed, each marked as either serious or a caution.</div>
+    <div class="f">RuleValidatorTool.validate()</div>
+  </div>
+</div>
+<div class="split">
+  <div class="mini"><b><span class="tag crit">SERIOUS</span> blocks the invoice</b><span>Blacklisted vendor · over the hard limit · negative amount · same invoice already seen</span></div>
+  <div class="mini"><b><span class="tag warn">CAUTION</span> needs a person</b><span>Large amount · totals don't add up · restricted items · unusual category · suspicious wording</span></div>
+</div>
+<div class="arw solid"></div>
+
+<div class="step">
+  <div class="num">9</div>
+  <div class="box lane det">
+    <div class="t">Decide <span class="tag det">DET</span></div>
+    <div class="d">Turn the findings into one verdict. Plain code, no AI — so the same inputs always give the same answer.</div>
+    <div class="f">DecisionEngine.decide()</div>
+  </div>
+</div>
+<div class="split3">
+  <div class="mini"><b>Rejected</b><span>Any serious rule failed</span></div>
+  <div class="mini"><b>Needs review</b><span>Any caution, or extraction confidence too low</span></div>
+  <div class="mini"><b>Approved</b><span>Everything passed</span></div>
+</div>
+<div class="arw solid"></div>
+
+<div class="step">
+  <div class="num">10</div>
+  <div class="box lane out">
+    <div class="t">Hand off the decision</div>
+    <div class="d">Send approved and rejected invoices to the downstream approval system, with automatic retries if it's unreachable.</div>
+    <div class="f">ApprovalApiClientTool.deliver()</div>
+  </div>
+</div>
+<div class="exit" style="color:#065f46;background:#f0fdf4;border-left-color:#059669">
+  <b>Not sent:</b> invoices needing review wait for a person first (step 11)
+</div>
+<div class="arw solid"></div>
+
+<div class="step">
+  <div class="num">11</div>
+  <div class="box lane human">
+    <div class="t">Human review <span style="font-size:.75rem;font-weight:400;color:#8494a8">— only for flagged invoices</span></div>
+    <div class="d">An approver opens the queue, views the original document, and approves or rejects with a reason. Approving re-runs the rules first — serious failures still can't be waved through.</div>
+    <div class="f">/reviews/pending → /{id}/review</div>
+  </div>
+</div>
+<div class="arw solid"></div>
+
+<div class="step">
+  <div class="num">12</div>
+  <div class="box lane out">
+    <div class="t">Learn from the outcome</div>
+    <div class="d">Once an approved invoice is delivered, record this vendor's category. After three approvals it becomes that vendor's trusted baseline — feeding back into step 7 for the next invoice.</div>
+    <div class="f">CategoryLearningService.learn()</div>
+  </div>
+</div>
+
+<h2>Running Throughout</h2>
+<div class="box lane" style="margin-bottom:.7rem">
+  <div class="t">Audit trail</div>
+  <div class="d">Every step above writes a timestamped event, retrievable per invoice. Nothing in the pipeline is invisible.</div>
+  <div class="f">ReasoningTraceService · GET /{id}/trace</div>
+</div>
+<div class="box lane" style="border-left-color:#7c3aed">
+  <div class="t">Claude proposes, rules dispose</div>
+  <div class="d">AI is used in exactly two places: reading the document (step 6) and suggesting a category (step 7). Both answers are validated in Java before use. Every approve/reject verdict comes from code.</div>
+</div>
+
+<h2>Where an Invoice Can End Up</h2>
+<table>
+<tr><th>Ending</th><th>How it got there</th><th>What happens next</th></tr>
+<tr><td><b>Approved</b></td><td>All rules passed, confidence high — or a person approved it</td><td>Delivered; vendor category learned</td></tr>
+<tr><td><b>Rejected</b></td><td>A serious rule failed, or it was a duplicate file — or a person rejected it</td><td>Delivered as a rejection</td></tr>
+<tr><td><b>Waiting for review</b></td><td>A caution was raised, a field was missing, or a tool failed</td><td>Sits in the approver's queue</td></tr>
+<tr><td><b>Failed</b></td><td>Something unexpected broke mid-pipeline</td><td>Can be re-run from the start</td></tr>
+</table>
+
+<h2>If Something Goes Wrong</h2>
+<table>
+<tr><th>Problem</th><th>Fix</th><th>What re-runs</th></tr>
+<tr><td>Stuck or failed mid-pipeline</td><td><code>POST /{id}/resume</code></td><td>Everything, from extraction onward</td></tr>
+<tr><td>Decided, but handoff failed</td><td><code>POST /{id}/delivery/retry</code></td><td>Only the handoff</td></tr>
+<tr><td>Waiting on a person</td><td><code>POST /{id}/review</code></td><td>Rules re-checked, then handoff</td></tr>
+</table>
+
+</div>
+</body>
+</html>

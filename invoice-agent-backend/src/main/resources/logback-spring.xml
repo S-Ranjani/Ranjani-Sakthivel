@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- Human-readable console output for normal app logs -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Machine-readable JSON lines file, one line per reasoning-trace event.
+         This is the audit log an auditor or another system could grep/query. -->
+    <appender name="TRACE_JSON" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>logs/reasoning-trace.jsonl</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>logs/reasoning-trace.%d{yyyy-MM-dd}.jsonl.gz</fileNamePattern>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>1GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder"/>
+    </appender>
+
+    <!-- Only the reasoning-trace logger writes to the JSON file -->
+    <logger name="REASONING_TRACE" level="INFO" additivity="false">
+        <appender-ref ref="TRACE_JSON"/>
+        <appender-ref ref="CONSOLE"/>
+    </logger>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

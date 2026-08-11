@@ -1,0 +1,48 @@
+===================================
+      INVOICE STATEMENT
+===================================
+
+Date: January 15, 2025
+Invoice Number: INV-1001
+Vendor: Acme Office Supplies
+
+===================================
+         BILL TO
+===================================
+Company: Your Corporation
+Address: 123 Business Street
+
+===================================
+       LINE ITEMS
+===================================
+
+Item 1: Paper
+  Quantity: 10
+  Unit Price: $5.00
+  Category: Office Supplies
+  Line Total: $50.00
+
+Item 2: Ink
+  Quantity: 2
+  Unit Price: $35.00
+  Category: Office Supplies
+  Line Total: $70.00
+
+===================================
+      SUMMARY
+===================================
+
+Subtotal:        $120.00
+Tax:             $0.00
+Total Due:       $120.00
+
+===================================
+Payment Terms: Net 30
+Due Date: February 14, 2025
+===================================
+
+Please remit payment to:
+Acme Office Supplies
+Payment Department
+Address: 456 Supplier Avenue
+Contact: billing@acme-supplies.com

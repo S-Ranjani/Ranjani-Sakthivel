@@ -1,0 +1,645 @@
+{
+  "info": {
+    "name": "Invoice Processing Agent - Complete Test Suite",
+    "description": "Comprehensive test scenarios for all invoice processing endpoints with JSON, plain text, and image inputs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      { "key": "username", "value": "{{username}}", "type": "string" },
+      { "key": "password", "value": "{{password}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "0. AUTHENTICATION",
+      "description": "The API uses HTTP Basic auth (Spring Security), not a token-based login. There is no endpoint that issues a session or JWT - the client just sends 'Authorization: Basic <base64(user:pass)>' on every request. These two requests exist so you can verify credentials and see which role they map to before running the other folders. All other requests in this collection inherit the collection-level Basic Auth (username/password variables, defaulting to the uploader account) unless a request overrides it.",
+      "item": [
+        {
+          "name": "0. Login as Uploader (GET /api/auth/me)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{username}}", "type": "string" },
+                { "key": "password", "value": "{{password}}", "type": "string" }
+              ]
+            },
+            "url": { "raw": "http://localhost:8080/api/auth/me", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "auth", "me"] },
+            "description": "Sends the uploader's Basic Auth credentials. Spring Security validates them in the filter chain before this controller method even runs - a wrong password returns 401 here. On success, returns { username, role } so the Angular login screen knows whether to route to the upload page or the approver review page."
+          }
+        },
+        {
+          "name": "0b. Login as Approver (GET /api/auth/me)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{approver_username}}", "type": "string" },
+                { "key": "password", "value": "{{approver_password}}", "type": "string" }
+              ]
+            },
+            "url": { "raw": "http://localhost:8080/api/auth/me", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "auth", "me"] },
+            "description": "Same endpoint as above, but with the approver account's credentials. Should return role: APPROVER. Use this account for the review endpoints in QUERY & REVIEW OPERATIONS, which are restricted to APPROVER via SecurityConfig."
+          }
+        }
+      ]
+    },
+    {
+      "name": "INPUT TYPE TESTS",
+      "description": "Test different input formats (JSON, plain text, images)",
+      "item": [
+        {
+          "name": "1. Envelope - JSON Content",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idempotencyKey\": \"envelope-json-001\",\n  \"mimeType\": \"application/json\",\n  \"content\": \"{\\n  \\\"vendor\\\": \\\"Acme Office Supplies\\\",\\n  \\\"amount\\\": 250.50,\\n  \\\"date\\\": \\\"2025-01-15\\\",\\n  \\\"invoiceNumber\\\": \\\"INV-5001\\\",\\n  \\\"category\\\": \\\"OFFICE_SUPPLIES\\\",\\n  \\\"categoryConfidence\\\": 0.98,\\n  \\\"lineItems\\\": [\\n    {\\\"description\\\":\\\"Paper\\\",\\\"quantity\\\":10,\\\"unitPrice\\\":5.00,\\\"lineTotal\\\":50.00,\\\"category\\\":\\\"OFFICE_SUPPLIES\\\",\\\"confidence\\\":0.98},\\n    {\\\"description\\\":\\\"Ink\\\",\\\"quantity\\\":2,\\\"unitPrice\\\":100.25,\\\"lineTotal\\\":200.50,\\\"category\\\":\\\"OFFICE_SUPPLIES\\\",\\\"confidence\\\":0.96}\\n  ]\\n}\",\n  \"base64Data\": null\n}"
+            },
+            "description": "POST /api/invoices/process with JSON content in envelope. Required: exactly one of content or base64Data, idempotencyKey, mimeType."
+          }
+        },
+        {
+          "name": "2. Envelope - Plain Text Content",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idempotencyKey\": \"envelope-text-001\",\n  \"mimeType\": \"text/plain\",\n  \"content\": \"Invoice from Tech Solutions Inc.\\nDate: 2025-01-20\\nAmount: 1500.00\\nInvoice #: INV-5002\\nItems: 10 software licenses @ $150 each\",\n  \"base64Data\": null\n}"
+            },
+            "description": "POST /api/invoices/process with plain text content in envelope."
+          }
+        },
+        {
+          "name": "3. Raw - JSON Content",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "raw-json-001" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Premium Services Inc\",\n  \"amount\": 3200.00,\n  \"date\": \"2025-01-18\",\n  \"invoiceNumber\": \"INV-5003\",\n  \"category\": \"PROFESSIONAL_SERVICES\",\n  \"categoryConfidence\": 0.95,\n  \"lineItems\": [\n    {\"description\":\"Consulting Services\",\"quantity\":1,\"unitPrice\":3200.00,\"lineTotal\":3200.00,\"category\":\"PROFESSIONAL_SERVICES\",\"confidence\":0.95}\n  ]\n}"
+            },
+            "description": "POST /api/invoices/process/raw with JSON body. Content-Type header determines MIME type. Idempotency-Key required."
+          }
+        },
+        {
+          "name": "4. Raw - Plain Text Content",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "text/plain" },
+              { "key": "Idempotency-Key", "value": "raw-text-001" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "INVOICE STATEMENT\n\nVendor: Global Logistics Corp\nInvoice Number: INV-5004\nDate: January 22, 2025\nAmount Due: $850.75\n\nDescription of Services:\n- Shipping & handling: $500.00\n- Storage fees: $350.75\n\nTotal: $850.75"
+            },
+            "description": "POST /api/invoices/process/raw with plain text body. Use text/plain Content-Type header."
+          }
+        },
+        {
+          "name": "5. Multipart - JSON File",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/multipart", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "multipart"] },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "idempotencyKey", "value": "multipart-json-001", "type": "text" },
+                { "key": "file", "type": "file", "src": "src/main/resources/sample-invoices/sample-invoice.json", "disabled": false }
+              ]
+            },
+            "description": "POST /api/invoices/process/multipart with JSON file. Automatically detected as text and extracted as plain string. Use formdata with idempotencyKey and file parameters."
+          }
+        },
+        {
+          "name": "6. Multipart - Plain Text File",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/multipart", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "multipart"] },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "idempotencyKey", "value": "multipart-text-001", "type": "text" },
+                { "key": "file", "type": "file", "src": "src/main/resources/sample-invoices/sample-invoice.txt", "disabled": false }
+              ]
+            },
+            "description": "POST /api/invoices/process/multipart with plain text file. Detected as text/plain and extracted as string."
+          }
+        },
+        {
+          "name": "7. Multipart - Image (PNG)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/multipart", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "multipart"] },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "idempotencyKey", "value": "multipart-image-png-001", "type": "text" },
+                { "key": "file", "type": "file", "src": "src/main/resources/sample-invoices/sample-invoice.png", "disabled": false }
+              ]
+            },
+            "description": "POST /api/invoices/process/multipart with PNG image. Automatically detected as image/png, base64-encoded, and sent to LLM vision processor (requires INVOICE_AI_PROVIDER=gemini)."
+          }
+        },
+        {
+          "name": "8. Multipart - Image (JPEG)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/multipart", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "multipart"] },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "idempotencyKey", "value": "multipart-image-jpeg-001", "type": "text" },
+                { "key": "file", "type": "file", "src": "src/main/resources/sample-invoices/sample-invoice.jpg", "disabled": false }
+              ]
+            },
+            "description": "POST /api/invoices/process/multipart with JPEG image. Automatically detected as image/jpeg, base64-encoded, and sent to LLM vision processor."
+          }
+        },
+        {
+          "name": "9. Multipart - PDF Document",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/multipart", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "multipart"] },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "idempotencyKey", "value": "multipart-pdf-001", "type": "text" },
+                { "key": "file", "type": "file", "src": "src/main/resources/sample-invoices/sample-invoice.pdf", "disabled": false }
+              ]
+            },
+            "description": "POST /api/invoices/process/multipart with PDF document. Automatically detected as application/pdf, base64-encoded, and sent to LLM vision processor."
+          }
+        }
+      ]
+    },
+    {
+      "name": "BUSINESS LOGIC TESTS",
+      "description": "Test business rules, validation, and decision logic",
+      "item": [
+        {
+          "name": "10. Happy Path - Auto-Approved Invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "happy-path-001" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Acme Office Supplies\",\n  \"amount\": 120.00,\n  \"date\": \"2025-01-15\",\n  \"invoiceNumber\": \"INV-1001\",\n  \"category\": \"OFFICE_SUPPLIES\",\n  \"categoryConfidence\": 0.98,\n  \"lineItems\": [\n    {\"description\":\"Paper\",\"quantity\":10,\"unitPrice\":5.00,\"lineTotal\":50.00,\"category\":\"OFFICE_SUPPLIES\",\"confidence\":0.98},\n    {\"description\":\"Ink\",\"quantity\":2,\"unitPrice\":35.00,\"lineTotal\":70.00,\"category\":\"OFFICE_SUPPLIES\",\"confidence\":0.96}\n  ]\n}"
+            },
+            "description": "All fields present, low amount, recognized vendor pattern. Should auto-approve with HTTP 202."
+          }
+        },
+        {
+          "name": "11. Missing Required Field - Routes to HITL",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "missing-field-002" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Acme Office Supplies\",\n  \"amount\": 120.00,\n  \"invoiceNumber\": \"INV-1002\"\n}"
+            },
+            "description": "Missing 'date' (required field). Should return PENDING_HUMAN_REVIEW with HTTP 202."
+          }
+        },
+        {
+          "name": "12. Amount Over Threshold - WARNING (HITL)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "high-amount-003" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Premium Consulting Inc\",\n  \"amount\": 7500.00,\n  \"date\": \"2025-01-16\",\n  \"invoiceNumber\": \"INV-1003\",\n  \"category\": \"PROFESSIONAL_SERVICES\",\n  \"categoryConfidence\": 0.95,\n  \"lineItems\": [{\"description\":\"Consulting\",\"quantity\":1,\"unitPrice\":7500.00,\"lineTotal\":7500.00}]\n}"
+            },
+            "description": "Amount 7500 > threshold 5000. Should generate WARNING violation and route to HITL."
+          }
+        },
+        {
+          "name": "13. Amount Over Hard Limit - AUTO-REJECT",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "hard-limit-004" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Expensive Vendor\",\n  \"amount\": 60000.00,\n  \"date\": \"2025-01-17\",\n  \"invoiceNumber\": \"INV-1004\",\n  \"lineItems\": [{\"description\":\"Service\",\"quantity\":1,\"unitPrice\":60000.00,\"lineTotal\":60000.00}]\n}"
+            },
+            "description": "Amount 60000 > hard limit 50000. Should auto-reject with CRITICAL violation."
+          }
+        },
+        {
+          "name": "14. Negative Amount - AUTO-REJECT",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "negative-005" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Bad Vendor\",\n  \"amount\": -50.00,\n  \"date\": \"2025-01-18\",\n  \"invoiceNumber\": \"INV-1005\",\n  \"lineItems\": [{\"description\":\"Item\",\"quantity\":1,\"unitPrice\":-50.00,\"lineTotal\":-50.00}]\n}"
+            },
+            "description": "Negative amount. Should auto-reject with CRITICAL violation."
+          }
+        },
+        {
+          "name": "15. Blacklisted Vendor - AUTO-REJECT",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "blacklist-006" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Blocked Vendor Ltd\",\n  \"amount\": 100.00,\n  \"date\": \"2025-01-19\",\n  \"invoiceNumber\": \"INV-1006\",\n  \"lineItems\": [{\"description\":\"Item\",\"quantity\":1,\"unitPrice\":100.00,\"lineTotal\":100.00}]\n}"
+            },
+            "description": "Vendor 'Blocked Vendor Ltd' is in the blacklist. Should auto-reject with CRITICAL violation."
+          }
+        },
+        {
+          "name": "16. Line Items Arithmetic Mismatch - WARNING",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "arithmetic-007" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Math Vendor\",\n  \"amount\": 200.00,\n  \"date\": \"2025-01-20\",\n  \"invoiceNumber\": \"INV-1007\",\n  \"lineItems\": [\n    {\"description\":\"Item A\",\"quantity\":10,\"unitPrice\":5.00,\"lineTotal\":50.00},\n    {\"description\":\"Item B\",\"quantity\":2,\"unitPrice\":35.00,\"lineTotal\":70.00}\n  ]\n}"
+            },
+            "description": "Line total 120 does not match invoice amount 200. Should generate WARNING and route to HITL."
+          }
+        },
+        {
+          "name": "17. Idempotency Test - Same Key Returns Existing",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "happy-path-001" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Acme Office Supplies\",\n  \"amount\": 120.00,\n  \"date\": \"2025-01-15\",\n  \"invoiceNumber\": \"INV-1001\",\n  \"lineItems\": [{\"description\":\"Paper\",\"quantity\":10,\"unitPrice\":5.00,\"lineTotal\":50.00}]\n}"
+            },
+            "description": "Reuse same idempotency key from scenario 10. Should return HTTP 200 (existing record) instead of 202."
+          }
+        }
+      ]
+    },
+    {
+      "name": "CATEGORY ANOMALY TESTS",
+      "description": "Exercises CategoryAnomalyTool's per-vendor RAG-lite grounding. FOOD is deliberately NOT in the global invoice.rules.fallback-categories, so 'Fresh Grocers Inc' starts with no special standing - the first 3 requests below seed real approved history for that vendor (submit -> human-approve, 3 times) until invoice.rules.min-occurrences-for-confident-anomaly-check (3) is met. From then on, CategoryAnomalyTool uses ONLY this vendor's own approved categories (['FOOD']) instead of the global fallback list - so the alcohol/tobacco requests at the end are anomalous specifically against 'this vendor only sells FOOD', which is the clean, narrow story you want to show. Check each response's trace (GET /api/invoices/{id}/trace) for the CATEGORY_GROUNDING event's allowedCategories/basis fields to see the allowed list narrow from the global fallback list to ['FOOD'] once history builds up.",
+      "item": [
+        {
+          "name": "26a. Seed Food History #1 (Submit)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "food-seed-101" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Fresh Grocers Inc\",\n  \"amount\": 85.00,\n  \"date\": \"2025-02-01\",\n  \"invoiceNumber\": \"INV-3001\",\n  \"category\": \"FOOD\",\n  \"categoryConfidence\": 0.60,\n  \"lineItems\": [\n    {\"description\":\"Organic Vegetables\",\"quantity\":20,\"unitPrice\":3.00,\"lineTotal\":60.00,\"category\":\"FOOD\",\"confidence\":0.60},\n    {\"description\":\"Bakery Items\",\"quantity\":5,\"unitPrice\":5.00,\"lineTotal\":25.00,\"category\":\"FOOD\",\"confidence\":0.60}\n  ]\n}"
+            },
+            "description": "FOOD isn't in the global fallback list yet, so with no vendor history this is itself flagged categoryAnomalous=true. Confidence 0.60 < anomaly-confidence-threshold (0.75), so it's a WARNING (not CRITICAL) -> routes to PENDING_HUMAN_REVIEW (HTTP 202) instead of being blocked outright. Copy the returned 'id' into the invoice_id variable, then run '26a. Approve' next."
+          }
+        },
+        {
+          "name": "26a. Approve Seed #1",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{approver_username}}", "type": "string" },
+                { "key": "password", "value": "{{approver_password}}", "type": "string" }
+              ]
+            },
+            "url": { "raw": "http://localhost:8080/api/invoices/{{invoice_id}}/review", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "{{invoice_id}}", "review"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"APPROVED\",\n  \"reviewer\": \"approver@company.com\",\n  \"reason\": \"Confirmed - this vendor legitimately sells groceries.\"\n}"
+            },
+            "description": "Human approval always overrides the anomaly check (categoryForReview() treats the reviewer's word as ground truth), so this succeeds despite the WARNING. Approval -> delivery -> CategoryLearningService.learn() increments Fresh Grocers Inc's approved-FOOD count by 1. Set {{invoice_id}} to the id from '26a. Seed Food History #1' first."
+          }
+        },
+        {
+          "name": "26b. Seed Food History #2 (Submit)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "food-seed-102" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Fresh Grocers Inc\",\n  \"amount\": 60.00,\n  \"date\": \"2025-02-02\",\n  \"invoiceNumber\": \"INV-3002\",\n  \"category\": \"FOOD\",\n  \"categoryConfidence\": 0.60,\n  \"lineItems\": [\n    {\"description\":\"Dairy Products\",\"quantity\":10,\"unitPrice\":6.00,\"lineTotal\":60.00,\"category\":\"FOOD\",\"confidence\":0.60}\n  ]\n}"
+            },
+            "description": "Same as seed #1, second occurrence. Still only 1 prior approved FOOD entry, so still below min-occurrences-for-confident-anomaly-check (3) - expect the same WARNING/PENDING_HUMAN_REVIEW outcome. Copy the returned 'id' into invoice_id, then run '26b. Approve Seed #2'."
+          }
+        },
+        {
+          "name": "26b. Approve Seed #2",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{approver_username}}", "type": "string" },
+                { "key": "password", "value": "{{approver_password}}", "type": "string" }
+              ]
+            },
+            "url": { "raw": "http://localhost:8080/api/invoices/{{invoice_id}}/review", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "{{invoice_id}}", "review"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"APPROVED\",\n  \"reviewer\": \"approver@company.com\",\n  \"reason\": \"Confirmed - this vendor legitimately sells groceries.\"\n}"
+            },
+            "description": "Set {{invoice_id}} to the id from '26b. Seed Food History #2' first. This is the 2nd approved-FOOD entry for this vendor."
+          }
+        },
+        {
+          "name": "26c. Seed Food History #3 (Submit)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "food-seed-103" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Fresh Grocers Inc\",\n  \"amount\": 45.00,\n  \"date\": \"2025-02-03\",\n  \"invoiceNumber\": \"INV-3003\",\n  \"category\": \"FOOD\",\n  \"categoryConfidence\": 0.60,\n  \"lineItems\": [\n    {\"description\":\"Bread and Pastries\",\"quantity\":9,\"unitPrice\":5.00,\"lineTotal\":45.00,\"category\":\"FOOD\",\"confidence\":0.60}\n  ]\n}"
+            },
+            "description": "Third seed occurrence - still flagged the same way when submitted (this vendor's history isn't sufficient until AFTER this one is approved). Copy the returned 'id' into invoice_id, then run '26c. Approve Seed #3'."
+          }
+        },
+        {
+          "name": "26c. Approve Seed #3",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{approver_username}}", "type": "string" },
+                { "key": "password", "value": "{{approver_password}}", "type": "string" }
+              ]
+            },
+            "url": { "raw": "http://localhost:8080/api/invoices/{{invoice_id}}/review", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "{{invoice_id}}", "review"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"APPROVED\",\n  \"reviewer\": \"approver@company.com\",\n  \"reason\": \"Confirmed - this vendor legitimately sells groceries.\"\n}"
+            },
+            "description": "Set {{invoice_id}} to the id from '26c. Seed Food History #3' first. After this approval, Fresh Grocers Inc has 3 approved FOOD entries - min-occurrences-for-confident-anomaly-check is met, so CategoryAnomalyTool now uses ONLY ['FOOD'] as this vendor's allowed list (vendor history overrides the global fallback list from here on)."
+          }
+        },
+        {
+          "name": "27. Alcohol Category - Anomalous, Routes to Human Review",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "alcohol-category-009" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Fresh Grocers Inc\",\n  \"amount\": 42.00,\n  \"date\": \"2025-02-10\",\n  \"invoiceNumber\": \"INV-3004\",\n  \"category\": \"ALCOHOL\",\n  \"categoryConfidence\": 0.40,\n  \"lineItems\": [\n    {\"description\":\"Red Wine Bottles\",\"quantity\":6,\"unitPrice\":7.00,\"lineTotal\":42.00,\"category\":\"ALCOHOL\",\"confidence\":0.40}\n  ]\n}"
+            },
+            "description": "Run this only after completing 26a/26b/26c above. Fresh Grocers Inc's allowed list is now vendor-specific ['FOOD'] (see the CATEGORY_GROUNDING trace event's allowedCategories/basis), and ALCOHOL isn't in it -> categoryAnomalous=true -> CATEGORY_ANOMALY violation. Confidence 0.40 < anomaly-confidence-threshold (0.75) -> WARNING -> PENDING_HUMAN_REVIEW (HTTP 202) rather than auto-reject. Check the response's 'violations' array and 'categoryAnomalous' field."
+          }
+        },
+        {
+          "name": "28. Tobacco Category - Anomalous, Routes to Human Review",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "tobacco-category-010" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Fresh Grocers Inc\",\n  \"amount\": 30.00,\n  \"date\": \"2025-02-11\",\n  \"invoiceNumber\": \"INV-3005\",\n  \"category\": \"TOBACCO\",\n  \"categoryConfidence\": 0.35,\n  \"lineItems\": [\n    {\"description\":\"Cigarette Cartons\",\"quantity\":3,\"unitPrice\":10.00,\"lineTotal\":30.00,\"category\":\"TOBACCO\",\"confidence\":0.35}\n  ]\n}"
+            },
+            "description": "Same mechanism as scenario 27, with TOBACCO instead of ALCOHOL, against the same vendor-specific ['FOOD'] allowed list. Anomalous -> WARNING (confidence 0.35 < 0.75) -> PENDING_HUMAN_REVIEW."
+          }
+        },
+        {
+          "name": "29. High-Confidence Bogus Category - Anomalous, AUTO-REJECT",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "high-conf-anomaly-011" }
+            ],
+            "url": { "raw": "http://localhost:8080/api/invoices/process/raw", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "process", "raw"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendor\": \"Fresh Grocers Inc\",\n  \"amount\": 30.00,\n  \"date\": \"2025-02-12\",\n  \"invoiceNumber\": \"INV-3006\",\n  \"category\": \"ALCOHOL\",\n  \"categoryConfidence\": 0.90,\n  \"lineItems\": [\n    {\"description\":\"Whiskey Bottles\",\"quantity\":3,\"unitPrice\":10.00,\"lineTotal\":30.00,\"category\":\"ALCOHOL\",\"confidence\":0.90}\n  ]\n}"
+            },
+            "description": "Contrast case: same disallowed category (ALCOHOL) against the vendor-specific ['FOOD'] list, but categoryConfidence 0.90 is >= anomaly-confidence-threshold (0.75), so RuleValidatorTool marks the violation CRITICAL instead of WARNING -> DecisionEngine auto-REJECTs instead of routing to human review. Shows both branches of the severity split in RuleValidatorTool.validate()."
+          }
+        }
+      ]
+    },
+    {
+      "name": "QUERY & REVIEW OPERATIONS",
+      "description": "Query status, trace, pending reviews, and human review workflows",
+      "item": [
+        {
+          "name": "18. Get Invoice Status by ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "http://localhost:8080/api/invoices/{{invoice_id}}", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "{{invoice_id}}"] },
+            "description": "Query the status, violations, and decision for a processed invoice. Replace {{invoice_id}} with a UUID from a previous POST response."
+          }
+        },
+        {
+          "name": "19. Get Reasoning Trace",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "http://localhost:8080/api/invoices/{{invoice_id}}/trace", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "{{invoice_id}}", "trace"] },
+            "description": "Retrieve the full audit trail (extraction, validation, category assessment, decision) for a specific invoice."
+          }
+        },
+        {
+          "name": "20. List Pending Human Reviews",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{approver_username}}", "type": "string" },
+                { "key": "password", "value": "{{approver_password}}", "type": "string" }
+              ]
+            },
+            "url": { "raw": "http://localhost:8080/api/invoices/reviews/pending", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "reviews", "pending"] },
+            "description": "List all invoices waiting for human review (PENDING_HUMAN_REVIEW state). Restricted to the APPROVER role in SecurityConfig, so this overrides the collection's default (uploader) auth with the approver account."
+          }
+        },
+        {
+          "name": "21. Human Approves with Corrections",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{approver_username}}", "type": "string" },
+                { "key": "password", "value": "{{approver_password}}", "type": "string" }
+              ]
+            },
+            "url": { "raw": "http://localhost:8080/api/invoices/{{invoice_id}}/review", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "{{invoice_id}}", "review"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"APPROVED\",\n  \"reviewer\": \"alice@company.com\",\n  \"reason\": \"Verified against purchase order PO-2025-001. Amount corrected to match receipt.\",\n  \"correctedInvoice\": {\n    \"vendor\": \"Acme Office Supplies\",\n    \"amount\": 119.99,\n    \"date\": \"2025-01-15\",\n    \"invoiceNumber\": \"INV-1001-CORRECTED\",\n    \"category\": \"OFFICE_SUPPLIES\",\n    \"categoryConfidence\": 1.0,\n    \"lineItems\": [\n      {\"description\":\"Paper\",\"quantity\":10,\"unitPrice\":5.00,\"lineTotal\":50.00,\"category\":\"OFFICE_SUPPLIES\",\"confidence\":1.0},\n      {\"description\":\"Ink\",\"quantity\":2,\"unitPrice\":35.00,\"lineTotal\":70.00,\"category\":\"OFFICE_SUPPLIES\",\"confidence\":1.0}\n    ]\n  }\n}"
+            },
+            "description": "Human reviewer approves and provides corrected invoice data. Replaces extracted values with corrected ones."
+          }
+        },
+        {
+          "name": "22. Human Rejects Invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{approver_username}}", "type": "string" },
+                { "key": "password", "value": "{{approver_password}}", "type": "string" }
+              ]
+            },
+            "url": { "raw": "http://localhost:8080/api/invoices/{{invoice_id}}/review", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "{{invoice_id}}", "review"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"REJECTED\",\n  \"reviewer\": \"bob@company.com\",\n  \"reason\": \"Document is not a valid invoice. Missing vendor signature and date discrepancy.\"\n}"
+            },
+            "description": "Human reviewer rejects the invoice without providing corrected data."
+          }
+        }
+      ]
+    },
+    {
+      "name": "RECOVERY & MAINTENANCE",
+      "description": "Recovery operations, retry, and health checks",
+      "item": [
+        {
+          "name": "23. Retry Failed Delivery",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "http://localhost:8080/api/invoices/{{invoice_id}}/delivery/retry", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "{{invoice_id}}", "delivery", "retry"] },
+            "description": "Retry delivery of a decision that failed (e.g., transient network error). Only works on DECIDED invoices with FAILED delivery status."
+          }
+        },
+        {
+          "name": "24. Resume Processing",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "http://localhost:8080/api/invoices/{{invoice_id}}/resume", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["api", "invoices", "{{invoice_id}}", "resume"] },
+            "description": "Resume an invoice stuck in PROCESSING or FAILED state (e.g., after a crash or retry)."
+          }
+        },
+        {
+          "name": "25. Health Check",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "http://localhost:8080/actuator/health", "protocol": "http", "host": ["localhost"], "port": 8080, "path": ["actuator", "health"] },
+            "description": "Check if the application is running and healthy."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "invoice_id",
+      "value": "",
+      "description": "Replace with UUID returned from a POST /process request. Example: d4c8a6f2-1e3b-4c92-a1d7-9e5f3c8b0d2a"
+    },
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "description": "Base URL of the invoice processing agent"
+    },
+    {
+      "key": "username",
+      "value": "uploader",
+      "description": "Default account used by the collection's Basic Auth (matches invoice.security.users in application.yml). Used for upload/status endpoints."
+    },
+    {
+      "key": "password",
+      "value": "uploader123",
+      "description": "Password for the uploader account. Change here if UPLOADER_PASSWORD is overridden via env var."
+    },
+    {
+      "key": "approver_username",
+      "value": "approver",
+      "description": "Approver account, required for the reviews/pending and review-decision endpoints (hasRole('APPROVER') in SecurityConfig)."
+    },
+    {
+      "key": "approver_password",
+      "value": "approver123",
+      "description": "Password for the approver account. Change here if APPROVER_PASSWORD is overridden via env var."
+    }
+  ]
+}

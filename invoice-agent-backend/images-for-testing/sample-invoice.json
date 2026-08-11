@@ -1,0 +1,10 @@
+{
+  "vendor": "Acme Office Supplies",
+  "amount": 120.00,
+  "date": "2025-01-15",
+  "invoiceNumber": "INV-1001",
+  "lineItems": [
+    {"description":"Paper","quantity":10,"unitPrice":5.00,"lineTotal":50.00,"category":"OFFICE_SUPPLIES","confidence":0.98},
+    {"description":"Ink","quantity":2,"unitPrice":35.00,"lineTotal":70.00,"category":"OFFICE_SUPPLIES","confidence":0.96}
+  ]
+}
